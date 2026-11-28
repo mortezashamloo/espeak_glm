@@ -94,7 +94,9 @@ foreach ($txt in @("hello world", "telegram github butter", "سلام دنیا",
     }
 }
 $fs.Close()
-$v.AudioOutputStream = $null
+# resetting AudioOutputStream to $null makes SAPI revert to the default audio
+# device; headless CI runners have none, so swallow the harmless SPERR error here
+try { $v.AudioOutputStream = $null } catch { }
 
 if ($failed) { Write-Host "SAPI5 TEST FAILED"; exit 1 }
 
