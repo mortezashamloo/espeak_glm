@@ -122,6 +122,7 @@ jobs:
           & $runner -NoProfile -ExecutionPolicy Bypass -File scripts\test-sapi5.ps1 -VoiceName "eSpeak NG Persian" -OutWav "sapi5-test-${{ matrix.platform }}.wav"
 
       - name: Upload MSI artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: espeak-ng-sapi5-${{ matrix.platform }}
@@ -129,8 +130,10 @@ jobs:
           retention-days: 30
 
       - name: Upload test WAV artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sapi5-test-wav-${{ matrix.platform }}
           path: sapi5-test-${{ matrix.platform }}.wav
+          if-no-files-found: ignore
           retention-days: 30
