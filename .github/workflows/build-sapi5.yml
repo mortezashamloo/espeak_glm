@@ -1,0 +1,127 @@
+name: build-sapi5-windows
+
+# espeak_glm: build eSpeak NG for Windows with:
+#  - American-accent English fallback inside Persian text (translate.c patch)
+#  - SAPI5 voice tokens registered in the MSI (JAWS / NVDA / Word can use them)
+# and end-to-end test the SAPI5 voice on the runner itself.
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      espeakng_ref:
+        description: 'espeak-ng source ref (tag / branch / commit SHA)'
+        required: false
+        default: 'master'
+
+permissions:
+  contents: read
+
+env:
+  ESPEAKNG_REF: ${{ github.event.inputs.espeakng_ref || 'master' }}
+
+jobs:
+  build-and-test:
+    name: "SAPI5 ${{ matrix.platform }}"
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            sln_platform: x64
+            msi_dir: x64/Release
+            ps_runner: ''
+          - platform: x86
+            sln_platform: x86
+            msi_dir: Release
+            ps_runner: 'C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
+    steps:
+      - name: Checkout espeak_glm
+        uses: actions/checkout@v4
+
+      - name: Checkout espeak-ng source
+        uses: actions/checkout@v4
+        with:
+          repository: espeak-ng/espeak-ng
+          ref: ${{ env.ESPEAKNG_REF }}
+          path: espeak-ng
+
+      - name: Checkout pcaudiolib
+        uses: actions/checkout@v4
+        with:
+          repository: espeak-ng/pcaudiolib
+          path: espeak-ng/src/pcaudiolib
+
+      - name: Apply espeak_glm patches
+        shell: bash
+        run: |
+          set -e
+          cd espeak-ng
+          echo "--- translate.c patch (US fallback for Persian) ---"
+          git apply --check --verbose ../patches/fa-us-translate.patch
+          git apply ../patches/fa-us-translate.patch
+          echo "--- SAPI5 voices patch (Product.wxs) ---"
+          git apply --check --verbose ../patches/sapi5-voices.patch
+          git apply ../patches/sapi5-voices.patch
+          echo "ALL PATCHES APPLIED OK"
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
+
+      - name: Install Windows 8.1 SDK
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Method Get -Uri https://go.microsoft.com/fwlink/p/?LinkId=323507 -OutFile sdksetup.exe -UseBasicParsing
+          Start-Process -Wait sdksetup.exe -ArgumentList "/q", "/norestart", "/features", "OptionId.WindowsDesktopSoftwareDevelopmentKit", "OptionId.NetFxSoftwareDevelopmentKit"
+
+      - name: Install WiX
+        run: dotnet tool install --global wix
+
+      - name: Build solution + MSI (${{ matrix.sln_platform }})
+        working-directory: espeak-ng/src/windows
+        run: msbuild espeak-ng.sln /p:Configuration=Release "/p:Platform=${{ matrix.sln_platform }}"
+
+      - name: Locate MSI
+        shell: bash
+        run: |
+          MSI="espeak-ng/src/windows/installer/bin/${{ matrix.msi_dir }}/espeak-ng.msi"
+          if [ ! -f "$MSI" ]; then
+            echo "MSI not found at $MSI" >&2
+            find espeak-ng/src/windows/installer -name '*.msi' -o -name '*.wixpdb' 2>/dev/null
+            exit 1
+          fi
+          echo "MSI_PATH=$MSI" >> "$GITHUB_ENV"
+          ls -la "$MSI"
+
+      - name: Install MSI silently
+        shell: powershell
+        run: |
+          $msi = Join-Path (Get-Location) "${{ env.MSI_PATH }}"
+          Write-Host "Installing $msi"
+          $p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart'
+          Write-Host "msiexec exit code: $($p.ExitCode)"
+          exit $p.ExitCode
+
+      - name: Test SAPI5 voice end-to-end
+        shell: powershell
+        run: |
+          $runner = "${{ matrix.ps_runner }}"
+          if ([string]::IsNullOrWhiteSpace($runner)) { $runner = "powershell.exe" }
+          Write-Host "Using PowerShell runner: $runner"
+          & $runner -NoProfile -ExecutionPolicy Bypass -File scripts\test-sapi5.ps1 -VoiceName "eSpeak NG Persian" -OutWav "sapi5-test-${{ matrix.platform }}.wav"
+
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: espeak-ng-sapi5-${{ matrix.platform }}
+          path: ${{ env.MSI_PATH }}
+          retention-days: 30
+
+      - name: Upload test WAV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sapi5-test-wav-${{ matrix.platform }}
+          path: sapi5-test-${{ matrix.platform }}.wav
+          retention-days: 30

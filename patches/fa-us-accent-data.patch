@@ -1,0 +1,297 @@
+diff --git a/espeak-ng-data/lang/gmw/en b/espeak-ng-data/lang/gmw/en
+index f23fb53..d925aef 100644
+--- a/espeak-ng-data/lang/gmw/en
++++ b/espeak-ng-data/lang/gmw/en
+@@ -1,6 +1,7 @@
+ name English (Great Britain)
+ language en-gb  2
+ language en 2
++phonemes en-gb
+ 
+ maintainer Reece H. Dunn <msclrhd@gmail.com>
+ status mature
+diff --git a/espeak-ng-data/lang/gmw/en-Shaw b/espeak-ng-data/lang/gmw/en-Shaw
+index 20fe33e..0b13922 100644
+--- a/espeak-ng-data/lang/gmw/en-Shaw
++++ b/espeak-ng-data/lang/gmw/en-Shaw
+@@ -2,4 +2,4 @@ name English (Shavian alphabet)
+ language en-shaw
+ maintainer Luna Rose <luna@anarchy.center>
+ status testing
+-phonemes en
++phonemes en-gb
+diff --git a/phsource/ph_afrikaans b/phsource/ph_afrikaans
+index d543eea..0c2fbd7 100644
+--- a/phsource/ph_afrikaans
++++ b/phsource/ph_afrikaans
+@@ -318,7 +318,7 @@ endphoneme
+ 
+ 
+ phoneme l
+-  import_phoneme en/l
++  import_phoneme en-gb/l
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_bulgarian b/phsource/ph_bulgarian
+index 75e8042..e886ac0 100644
+--- a/phsource/ph_bulgarian
++++ b/phsource/ph_bulgarian
+@@ -68,7 +68,7 @@ phoneme ts;
+ endphoneme
+ 
+ phoneme l
+-  import_phoneme en/l
++  import_phoneme en-gb/l
+ endphoneme
+ 
+ phoneme L   // velar L
+diff --git a/phsource/ph_catalan b/phsource/ph_catalan
+index baf42fc..968b0b3 100644
+--- a/phsource/ph_catalan
++++ b/phsource/ph_catalan
+@@ -238,7 +238,7 @@ phoneme n
+ endphoneme
+ 
+ phoneme l
+-  import_phoneme en/l   // use 'dark' [l] after a vowel
++  import_phoneme en-gb/l   // use 'dark' [l] after a vowel
+ endphoneme
+ 
+ // fricatives
+diff --git a/phsource/ph_dutch b/phsource/ph_dutch
+index 07694be..c3b9802 100644
+--- a/phsource/ph_dutch
++++ b/phsource/ph_dutch
+@@ -288,7 +288,7 @@ endphoneme
+ 
+ 
+ phoneme l
+-  import_phoneme en/l
++  import_phoneme en-gb/l
+ endphoneme
+ 
+ phoneme x
+diff --git a/phsource/ph_english_us b/phsource/ph_english_us
+index e5514f7..a02f775 100644
+--- a/phsource/ph_english_us
++++ b/phsource/ph_english_us
+@@ -57,7 +57,7 @@ endphoneme
+ 
+ 
+ phoneme aa   //   'bath' etc.
+-  import_phoneme en-us/a
++  import_phoneme en/a
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_french b/phsource/ph_french
+index 509ebc9..be01ae5 100644
+--- a/phsource/ph_french
++++ b/phsource/ph_french
+@@ -302,7 +302,7 @@ endphoneme
+ 
+ 
+ phoneme a# // For english words
+-  import_phoneme en/a#
++  import_phoneme en-gb/a#
+ endphoneme
+ 
+ 
+@@ -377,12 +377,12 @@ endphoneme
+ 
+ 
+ phoneme I // For english words
+-  import_phoneme en/I
++  import_phoneme en-gb/I
+ endphoneme
+ 
+ 
+ phoneme I2 // For english words
+-  import_phoneme en/I2
++  import_phoneme en-gb/I2
+ endphoneme
+ 
+ 
+@@ -438,7 +438,7 @@ endphoneme
+ 
+ 
+ phoneme oU
+-  import_phoneme en/oU
++  import_phoneme en-gb/oU
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_irish b/phsource/ph_irish
+index 8654a70..78bb506 100644
+--- a/phsource/ph_irish
++++ b/phsource/ph_irish
+@@ -248,5 +248,5 @@ endphoneme
+ 
+ 
+ phoneme eI
+-  import_phoneme en/eI
++  import_phoneme en-gb/eI
+ endphoneme
+diff --git a/phsource/ph_latin b/phsource/ph_latin
+index c864c4c..e8f3eba 100644
+--- a/phsource/ph_latin
++++ b/phsource/ph_latin
+@@ -164,6 +164,6 @@ endphoneme
+ // Use 'dark' l (l/2) at the end of a word or another consonant
+ 
+ phoneme l
+-  import_phoneme en/l
++  import_phoneme en-gb/l
+ endphoneme
+ 
+diff --git a/phsource/ph_pt_brazil b/phsource/ph_pt_brazil
+index e395450..5ac1d43 100644
+--- a/phsource/ph_pt_brazil
++++ b/phsource/ph_pt_brazil
+@@ -185,7 +185,7 @@ endphoneme
+ 
+ 
+ phoneme l
+-  import_phoneme en/l   // use 'dark' [l] after a vowel, should be [w]
++  import_phoneme en-gb/l   // use 'dark' [l] after a vowel, should be [w]
+ endphoneme
+ 
+ 
+@@ -196,7 +196,7 @@ endphoneme
+ 
+ 
+ phoneme r-
+-  import_phoneme en/r-
++  import_phoneme en-gb/r-
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_punjabi b/phsource/ph_punjabi
+index 9381c98..8b91328 100644
+--- a/phsource/ph_punjabi
++++ b/phsource/ph_punjabi
+@@ -84,7 +84,7 @@ endphoneme
+ 
+ 
+ phoneme eI    // for English words
+-  import_phoneme en/eI
++  import_phoneme en-gb/eI
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_russian b/phsource/ph_russian
+index cd2fa26..385d2a6 100644
+--- a/phsource/ph_russian
++++ b/phsource/ph_russian
+@@ -62,12 +62,12 @@ phoneme s
+ endphoneme
+ 
+ phoneme s;
+-  import_phoneme en/s
++  import_phoneme en-gb/s
+ endphoneme
+ 
+ 
+ phoneme n_
+-  import_phoneme en/n
++  import_phoneme en-gb/n
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_setswana b/phsource/ph_setswana
+index 8d38643..8de0b63 100644
+--- a/phsource/ph_setswana
++++ b/phsource/ph_setswana
+@@ -147,7 +147,7 @@ endphoneme
+ //=================================================
+ 
+ phoneme l
+-  import_phoneme en/l
++  import_phoneme en-gb/l
+ endphoneme
+ 
+ phoneme ts
+diff --git a/phsource/ph_slovak b/phsource/ph_slovak
+index 6dbdecb..f51f8c6 100644
+--- a/phsource/ph_slovak
++++ b/phsource/ph_slovak
+@@ -159,7 +159,7 @@ endphoneme
+ 
+ 
+ phoneme l
+-  import_phoneme en/l   // use 'dark' [l] after a vowel
++  import_phoneme en-gb/l   // use 'dark' [l] after a vowel
+ endphoneme
+ 
+ 
+diff --git a/phsource/ph_turkish b/phsource/ph_turkish
+index e868972..c0380d7 100644
+--- a/phsource/ph_turkish
++++ b/phsource/ph_turkish
+@@ -195,7 +195,7 @@ endphoneme
+ 
+ 
+ phoneme G
+-import_phoneme en/r/
++import_phoneme en-gb/r/
+ lengthmod 7
+ endphoneme
+ 
+diff --git a/phsource/phonemes b/phsource/phonemes
+index cfd8443..a86dec8 100644
+--- a/phsource/phonemes
++++ b/phsource/phonemes
+@@ -1694,6 +1694,10 @@ include ph_danish
+ 
+ phonemetable en base1
+ include ph_english
++include ph_english_us
++
++phonemetable en-gb base1
++include ph_english
+ 
+ phonemetable eo base1
+ include ph_esperanto
+@@ -1880,25 +1884,25 @@ include ph_turkish
+ 
+ // *** Tables extending en ***
+ 
+-phonemetable en-n en
++phonemetable en-n en-gb
+ include ph_english_n
+ 
+-phonemetable en-rp en
++phonemetable en-rp en-gb
+ include ph_english_rp
+ 
+-phonemetable en-sc en
++phonemetable en-sc en-gb
+ include ph_english_sc
+ 
+-phonemetable en-us en
++phonemetable en-us en-gb
+ include ph_english_us
+ 
+-phonemetable en-us-nyc en
++phonemetable en-us-nyc en-gb
+ include ph_english_us_nyc
+ 
+-phonemetable en-wi en
++phonemetable en-wi en-gb
+ include ph_english_wi
+ 
+-phonemetable en-wm en
++phonemetable en-wm en-gb
+ include ph_english_wm
+ 
+ // *** Hidden dependencies ***
+@@ -2062,7 +2066,7 @@ phonemetable nog kk
+ phonemetable uz kk
+ include ph_uzbek
+ 
+-phonemetable qdb en
++phonemetable qdb en-gb
+ include ph_langbelta
+ 
+ phonemetable ms id

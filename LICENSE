@@ -1,0 +1,7 @@
+espeak_glm patches and scripts are based on eSpeak NG (https://github.com/espeak-ng/espeak-ng)
+and are licensed under the GNU General Public License v3.0 (GPL-3.0).
+
+This repository does not vendor the eSpeak NG source; CI builds directly from
+https://github.com/espeak-ng/espeak-ng and applies the patches in patches/.
+The full GPL-3.0 text is available at https://www.gnu.org/licenses/gpl-3.0.html
+and in the upstream repository (COPYING file).
