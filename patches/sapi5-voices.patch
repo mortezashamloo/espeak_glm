@@ -49,7 +49,7 @@
 +      <ComponentRef Id="sapi_voice_fa"/>
 +      <ComponentRef Id="sapi_voice_enus"/>
 +    </ComponentGroup>
-+    <Component Id="sapi_voice_fa" Win64="$(var.Win64)" Guid="{D0344815-5B0F-43FB-8642-106BEA8C2359}">
++    <Component Id="sapi_voice_fa" Win64="$(var.Win64)" Guid="{D0344815-5B0F-43FB-8642-106BEA8C2359}" Directory="TARGETDIR">
 +      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Speech\Voices\Tokens\eSpeakNG-Persian">
 +        <RegistryValue Type="string" Value="eSpeak NG Persian" KeyPath="yes"/>
 +        <RegistryKey Key="Attributes">
@@ -72,7 +72,7 @@
 +        </RegistryKey>
 +      </RegistryKey>
 +    </Component>
-+    <Component Id="sapi_voice_enus" Win64="$(var.Win64)" Guid="{66C6F34A-9279-46DD-A586-6FDD3B409295}">
++    <Component Id="sapi_voice_enus" Win64="$(var.Win64)" Guid="{66C6F34A-9279-46DD-A586-6FDD3B409295}" Directory="TARGETDIR">
 +      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Speech\Voices\Tokens\eSpeakNG-English-US">
 +        <RegistryValue Type="string" Value="eSpeak NG English (US)" KeyPath="yes"/>
 +        <RegistryKey Key="Attributes">
