@@ -49,13 +49,14 @@ eSpeak NG ویندوزی با دو ویژگی که در نسخه‌ی رسمی �
 
 ```
 patches/
-  fa-us-translate.patch    پچ لهجه‌ی آمریکایی (translate.c) — روش اصلی
-  sapi5-voices.patch       ثبت توکن‌های SAPI5 در Product.wxs (در آپ‌استریم کامنت شده بود)
-  fa-us-accent-data.patch  روش داده‌ای (اختیاری، برای NVDA بدون بیلد)
+  fa-us-translate.patch             پچ لهجه‌ی آمریکایی (translate.c) — روش اصلی
+  sapi5-voices.patch                ثبت توکن‌های SAPI5 در Product.wxs (در آپ‌استریم کامنت شده بود)
+  pcaudiolib-win32-stdcall.patch    رفع باگ بیلد Win32 در pcaudiolib آپ‌استریم (خطای C2695 در xaudio2.cpp)
+  fa-us-accent-data.patch           روش داده‌ای (اختیاری، برای NVDA بدون بیلد)
 scripts/
-  test-sapi5.ps1           تست end-to-end صدای SAPI5
+  test-sapi5.ps1                    تست end-to-end صدای SAPI5 با COM SAPI (همان مسیر JAWS/NVDA)
 .github/workflows/
-  build-sapi5.yml          بیلد و تست خودکار ویندوز
+  build-sapi5.yml                   بیلد و تست خودکار ویندوز
 ```
 
 ## یادداشت امنیتی

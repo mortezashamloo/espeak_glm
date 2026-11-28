@@ -65,7 +65,16 @@ jobs:
           echo "--- SAPI5 voices patch (Product.wxs) ---"
           git apply --check --verbose ../patches/sapi5-voices.patch
           git apply ../patches/sapi5-voices.patch
-          echo "ALL PATCHES APPLIED OK"
+          echo "ALL ESPEAK-NG PATCHES APPLIED OK"
+
+      - name: Apply pcaudiolib Win32 fix
+        shell: bash
+        run: |
+          set -e
+          cd espeak-ng/src/pcaudiolib
+          git apply --check --verbose ../../../patches/pcaudiolib-win32-stdcall.patch
+          git apply ../../../patches/pcaudiolib-win32-stdcall.patch
+          echo "PCAUDIOLIB WIN32 STDCALL FIX APPLIED OK"
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v2
