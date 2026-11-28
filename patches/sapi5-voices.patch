@@ -34,7 +34,7 @@
    </Product>
  
    <Fragment>
-@@ -2071,4 +2068,66 @@
+@@ -2071,4 +2068,72 @@
        <ComponentRef Id="mb_vz1" />
      </ComponentGroup>
    </Fragment>
@@ -52,10 +52,13 @@
 +    <Component Id="sapi_voice_fa" Win64="$(var.Win64)" Guid="{D0344815-5B0F-43FB-8642-106BEA8C2359}" Directory="TARGETDIR">
 +      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Speech\Voices\Tokens\eSpeakNG-Persian">
 +        <RegistryValue Type="string" Value="eSpeak NG Persian" KeyPath="yes"/>
++        <RegistryValue Name="CLSID" Type="string" Value="{61D23633-CE59-4101-8158-569FC6B51B49}"/>
++        <RegistryValue Name="41F" Type="string" Value="eSpeak NG Persian"/>
 +        <RegistryValue Name="VoiceName" Type="string" Value="fa"/>
 +        <RegistryValue Name="Path" Type="string" Value="[INSTALLDIR]"/>
 +        <RegistryKey Key="Attributes">
 +          <RegistryValue Name="LangID" Type="string" Value="41F"/>
++          <RegistryValue Name="Language" Type="string" Value="41F"/>
 +          <RegistryValue Name="Name" Type="string" Value="eSpeak NG Persian"/>
 +          <RegistryValue Name="VoiceName" Type="string" Value="fa"/>
 +          <RegistryValue Name="Path" Type="string" Value="[INSTALLDIR]"/>
@@ -77,10 +80,13 @@
 +    <Component Id="sapi_voice_enus" Win64="$(var.Win64)" Guid="{66C6F34A-9279-46DD-A586-6FDD3B409295}" Directory="TARGETDIR">
 +      <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Speech\Voices\Tokens\eSpeakNG-English-US">
 +        <RegistryValue Type="string" Value="eSpeak NG English (US)" KeyPath="yes"/>
++        <RegistryValue Name="CLSID" Type="string" Value="{61D23633-CE59-4101-8158-569FC6B51B49}"/>
++        <RegistryValue Name="409" Type="string" Value="eSpeak NG English (US)"/>
 +        <RegistryValue Name="VoiceName" Type="string" Value="en-us"/>
 +        <RegistryValue Name="Path" Type="string" Value="[INSTALLDIR]"/>
 +        <RegistryKey Key="Attributes">
 +          <RegistryValue Name="LangID" Type="string" Value="409"/>
++          <RegistryValue Name="Language" Type="string" Value="409"/>
 +          <RegistryValue Name="Name" Type="string" Value="eSpeak NG English (US)"/>
 +          <RegistryValue Name="VoiceName" Type="string" Value="en-us"/>
 +          <RegistryValue Name="Path" Type="string" Value="[INSTALLDIR]"/>
