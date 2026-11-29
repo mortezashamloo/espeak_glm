@@ -21,10 +21,10 @@ from scriptHandler import script
 from synthDrivers.espeakNGUS import _espeak_faus
 
 try:
-    from gui.settingsDialogs import NVDASettingsDialog, SettingsDialog
+    from gui.settingsDialogs import NVDASettingsDialog, SettingsPanel
 except ImportError:  # very old NVDA releases
     NVDASettingsDialog = None
-    SettingsDialog = object
+    SettingsPanel = object
 
 
 def _cfgGet(key, default):
@@ -68,9 +68,9 @@ _EMOJI_MESSAGES = {
 }
 
 
-if SettingsDialog is not object:
+if SettingsPanel is not object:
 
-    class EspeakNGUSPanel(SettingsDialog):
+    class EspeakNGUSPanel(SettingsPanel):
         # Translators: title of the settings panel of the eSpeak NG US Accent add-on.
         title = _("eSpeak NG US Accent")
 
@@ -118,8 +118,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         _espeak_faus.applyFaEnvironment()
         if NVDASettingsDialog is not None:
             try:
-                if EspeakNGUSPanel not in NVDASettingsDialog.dialogCategories:
-                    NVDASettingsDialog.dialogCategories.append(EspeakNGUSPanel)
+                # NVDA >= 2021.1 uses NVDASettingsDialog.categoryClasses;
+                # very old releases used .dialogCategories.
+                categories = getattr(NVDASettingsDialog, "categoryClasses", None) \
+                    or getattr(NVDASettingsDialog, "dialogCategories", None)
+                if categories is not None and EspeakNGUSPanel not in categories:
+                    categories.append(EspeakNGUSPanel)
             except Exception:
                 log.debugWarning("Could not register the espeakNGUS settings panel", exc_info=True)
 
