@@ -246,14 +246,18 @@ def main():
     name, version = vals["name"], vals["version"]
     print(f"manifest OK: {name} {version}")
 
-    # 2. syntax-check all python sources
+    # 2. syntax-check all python sources (bytecode goes to a temp dir so the
+    # source tree never gains __pycache__ that could leak into the package)
     py_files = []
+    pycache_tmp = tempfile.mkdtemp(prefix="espeakNGUS-pyc-")
     for dirpath, _d, files in os.walk(src):
+        if "__pycache__" in dirpath.split(os.sep):
+            continue
         for fn in files:
             if fn.endswith(".py"):
                 py_files.append(os.path.join(dirpath, fn))
-    for pf in py_files:
-        py_compile.compile(pf, doraise=True)
+    for i, pf in enumerate(py_files):
+        py_compile.compile(pf, cfile=os.path.join(pycache_tmp, f"{i}.pyc"), doraise=True)
     print(f"python OK: {len(py_files)} files compile")
 
     # 3. translation coverage: every _() string in the sources must be translated
@@ -269,15 +273,25 @@ def main():
                          "\n  ".join(untranslated))
     print(f"translations OK: all {len(used)} msgids covered")
 
-    # 4. assemble the add-on tree
+    # 4. assemble the add-on tree (skip __pycache__, normalise text EOLs to LF
+    # so CI-built and locally-built packages are byte-identical in content)
     build = tempfile.mkdtemp(prefix="espeakNGUS-addon-")
+    text_exts = {".py", ".md", ".ini"}
     for dirpath, _d, files in os.walk(src):
+        if "__pycache__" in dirpath.split(os.sep):
+            continue
         for fn in files:
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, src)
             dst = os.path.join(build, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copy2(full, dst)
+            if os.path.splitext(fn)[1].lower() in text_exts:
+                with open(full, "rb") as f:
+                    data = f.read().replace(b"\r\n", b"\n")
+                with open(dst, "wb") as f:
+                    f.write(data)
+            else:
+                shutil.copy2(full, dst)
 
     ax86 = Asset(args.x86)
     ax64 = Asset(args.x64)
