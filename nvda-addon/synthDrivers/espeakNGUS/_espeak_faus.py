@@ -111,7 +111,8 @@ _MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 _ARCH = "x64" if sys.maxsize > 2**32 else "x86"
 _DLL_PATH = os.path.join(_MODULE_DIR, "lib", _ARCH, "espeak-ng-faus.dll")
 # espeak_Initialize() appends "espeak-ng-data" to the given directory.
-_ESPEAK_DATA_PARENT = _MODULE_DIR
+# The build ships our espeak-ng-data inside this package (see
+# _resolveDataParent), NOT at the add-on root.
 _VARIANTS_DIR = os.path.join(_MODULE_DIR, "espeak-ng-data", "voices", "!v")
 
 # Configuration stored by the add-on's settings panel (globalPlugins).
@@ -167,6 +168,24 @@ def _asciiSafeDataPath(path):
     except Exception:
         pass
     return path
+
+
+def _resolveDataParent():
+    """Locate the directory that contains our espeak-ng-data.
+
+    espeak_Initialize appends "espeak-ng-data" to the given parent, so the
+    parent must be the synthDrivers/espeakNGUS package dir where the build
+    places the data.  Fail with a descriptive error (instead of espeak's
+    cryptic sample-rate 0) if the data directory is missing there.
+    """
+    candidate = _MODULE_DIR
+    if not os.path.isdir(os.path.join(candidate, "espeak-ng-data")):
+        raise OSError(
+            f"espeak-ng-data not found next to the driver "
+            f"({os.path.join(candidate, 'espeak-ng-data')}); the add-on "
+            f"package is broken — reinstall espeakNGUS 1.0.2 or later."
+        )
+    return candidate
 
 
 class espeak_EVENT_id(Union):
@@ -451,7 +470,7 @@ def initialize(indexCallback=None):
     espeakDLL.espeak_ListVoices.restype = POINTER(POINTER(espeak_VOICE))
     espeakDLL.espeak_GetCurrentVoice.restype = POINTER(espeak_VOICE)
     espeakDLL.espeak_SetVoiceByName.argtypes = (c_char_p,)
-    eSpeakDataParent = _asciiSafeDataPath(_ESPEAK_DATA_PARENT)
+    eSpeakDataParent = _asciiSafeDataPath(_resolveDataParent())
     sampleRate = espeakDLL.espeak_Initialize(
         AUDIO_OUTPUT_SYNCHRONOUS,
         300,

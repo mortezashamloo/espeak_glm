@@ -333,7 +333,14 @@ def main():
         raise SystemExit(f"unexpected PE magics: x86={hex(m86)} x64={hex(m64)}")
     print("DLL OK: x86 PE32 + x64 PE32+")
 
-    # espeak-ng-data: prefer the x86 asset, fall back to the x64 asset
+    # espeak-ng-data: prefer the x86 asset, fall back to the x64 asset.
+    # IMPORTANT: the data MUST live inside the synthDrivers/espeakNGUS package
+    # because the driver passes _MODULE_DIR (= that package dir) to
+    # espeak_Initialize, which appends "espeak-ng-data" to it.  shipping the
+    # data at the add-on root instead makes espeak_ng_InitializePath silently
+    # accept the (directory) package dir itself as path_home and fail reading
+    # phontab -> espeak_Initialize returns 0 (seen on real NVDA 2026.3.1).
+    driver_pkg = os.path.join(build, "synthDrivers", "espeakNGUS")
     data_asset = ax86 if any(n.startswith("espeak-ng-data/") for n in ax86.names) else ax64
     data_names = sorted(n for n in data_asset.names if n.startswith("espeak-ng-data/") and not n.endswith("/"))
     if not data_names:
@@ -342,20 +349,21 @@ def main():
     for n in data_names:
         blob = data_asset.read(n)
         h_src.update(hashlib.md5(blob).digest())
-        dst = os.path.join(build, n)
+        dst = os.path.join(driver_pkg, n)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "wb") as f:
             f.write(blob)
         h_dst.update(hashlib.md5(open(dst, "rb").read()).digest())
     if h_src.digest() != h_dst.digest():
         raise SystemExit("espeak-ng-data copy mismatch")
-    if not os.path.isfile(os.path.join(build, "espeak-ng-data", "phontab")) or \
-       not os.path.isfile(os.path.join(build, "espeak-ng-data", "phonindex")) or \
-       not os.path.isfile(os.path.join(build, "espeak-ng-data", "phondata")) or \
-       not os.path.isfile(os.path.join(build, "espeak-ng-data", "lang", "ira", "fa")) or \
-       not os.path.isfile(os.path.join(build, "espeak-ng-data", "lang", "gmw", "en")):
+    data_dir = os.path.join(driver_pkg, "espeak-ng-data")
+    if not os.path.isfile(os.path.join(data_dir, "phontab")) or \
+       not os.path.isfile(os.path.join(data_dir, "phonindex")) or \
+       not os.path.isfile(os.path.join(data_dir, "phondata")) or \
+       not os.path.isfile(os.path.join(data_dir, "lang", "ira", "fa")) or \
+       not os.path.isfile(os.path.join(data_dir, "lang", "gmw", "en")):
         raise SystemExit("espeak-ng-data is missing key files")
-    print(f"espeak-ng-data OK: {len(data_names)} files, checksums identical")
+    print(f"espeak-ng-data OK: {len(data_names)} files inside synthDrivers/espeakNGUS, checksums identical")
 
     # 5. Persian catalog
     mo_path = os.path.join(build, "locale", "fa", "LC_MESSAGES", "nvda.mo")
@@ -383,12 +391,20 @@ def main():
         listing = z.namelist()
     for must in ("manifest.ini", "synthDrivers/espeakNGUS/__init__.py",
                  "synthDrivers/espeakNGUS/_espeak_faus.py",
+                 "synthDrivers/espeakNGUS/espeak-ng-data/phontab",
+                 "synthDrivers/espeakNGUS/espeak-ng-data/phonindex",
+                 "synthDrivers/espeakNGUS/espeak-ng-data/phondata",
+                 "synthDrivers/espeakNGUS/espeak-ng-data/lang/ira/fa",
+                 "synthDrivers/espeakNGUS/espeak-ng-data/voices/!v/Storm",
                  "synthDrivers/espeakNGUS/lib/x86/espeak-ng-faus.dll",
                  "synthDrivers/espeakNGUS/lib/x64/espeak-ng-faus.dll",
                  "globalPlugins/espeakNGUSSettings.py",
                  "locale/fa/LC_MESSAGES/nvda.mo", "readme.md"):
         if must not in listing:
             raise SystemExit(f"package is missing {must}")
+    # guard against the old bug ever coming back: data must NOT sit at the root
+    if any(n.startswith("espeak-ng-data/") for n in listing):
+        raise SystemExit("espeak-ng-data leaked at add-on root; it must live inside synthDrivers/espeakNGUS")
     shutil.rmtree(build, ignore_errors=True)
     print(f"PACKAGE OK: {out_path} ({size/1e6:.1f} MB, {len(listing)} files)")
 
