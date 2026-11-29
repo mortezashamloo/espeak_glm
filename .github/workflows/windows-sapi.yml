@@ -16,7 +16,7 @@ on:
       espeakng_ref:
         description: 'espeak-ng source ref (tag / branch / commit SHA)'
         required: false
-        default: 'e47af4c2'
+        default: 'e47af4c2cbe6fad843776810b7be3f8e8d010169'
   push:
     branches: [ main, master ]
 
@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 env:
-  ESPEAKNG_REF: ${{ github.event.inputs.espeakng_ref || 'e47af4c2' }}
+  ESPEAKNG_REF: ${{ github.event.inputs.espeakng_ref || 'e47af4c2cbe6fad843776810b7be3f8e8d010169' }}
 
 jobs:
   build-and-test:
