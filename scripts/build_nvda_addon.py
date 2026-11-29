@@ -36,26 +36,17 @@ import zipfile
 TRANSLATIONS = [
     # manifest
     (
-        "Reads English words inside Persian text with an American accent, "
-        "side by side with NVDA's built-in eSpeak NG.",
-        "خواندن کلمه‌های انگلیسی داخل متن فارسی با لهجه‌ی آمریکایی، در کنار eSpeak NG فابریک NVDA.",
+        "eSpeak NG US Accent for Persian text",
+        "eSpeak NG با لهجه‌ی آمریکایی برای متن فارسی",
     ),
     (
-        "This add-on adds a second synthesizer called \"eSpeak NG US Accent\" to NVDA. "
-        "It uses the espeak_glm build of eSpeak NG, in which English words inside Persian text "
-        "are read with an American accent, while the Persian voice itself stays exactly as before. "
-        "NVDA's built-in eSpeak NG remains untouched, so the British accent and the American accent "
-        "are both available at any time; switch between them in the Synthesizer dialog (NVDA+Ctrl+S). "
-        "The add-on also offers a settings panel with the accent choice (American/British) and emoji "
-        "reading modes, plus quick gestures: NVDA+Alt+U toggles the accent and NVDA+Alt+E cycles the "
-        "emoji modes. Works with both 32-bit and 64-bit NVDA and does not modify any NVDA file.",
-        "این افزونه یک دستگاه گفتار دوم به نام «eSpeak NG US Accent» به NVDA اضافه می‌کند. موتور آن "
-        "بیلد espeak_glm از eSpeak NG است که کلمه‌های انگلیسی داخل متن فارسی را با لهجه‌ی آمریکایی "
-        "می‌خواند و صدای فارسی خودش دقیقاً مثل قبل می‌ماند. eSpeak NG فابریک NVDA دست‌نخورده می‌ماند، "
-        "پس هر دو لهجه همیشه در دسترس‌اند و می‌توانید هر زمان در پنجره‌ی دستگاه گفتار (NVDA+Ctrl+S) "
-        "بین آن‌ها جابه‌جا شوید. افزونه یک پنجره‌ی تنظیمات با انتخاب لهجه (آمریکایی/بریتانیایی) و حالت‌های "
-        "خواندن ایموجی دارد و میان‌برهای سریع هم دارد: NVDA+Alt+U تعویض لهجه و NVDA+Alt+E چرخش حالت‌های "
-        "ایموجی. با NVDAهای ۳۲ و ۶۴ بیتی کار می‌کند و هیچ فایلی از NVDA را تغییر نمی‌دهد.",
+        "Adds a second synthesizer that reads English words inside Persian text with an American accent. "
+        "NVDA stock eSpeak NG stays untouched so the British accent stays available too. "
+        "Includes a settings panel and quick gestures. Works with 32-bit and 64-bit NVDA and modifies no NVDA file.",
+        "یک دستگاه گفتار دوم اضافه می‌کند که کلمه‌های انگلیسی داخل متن فارسی را با لهجه‌ی آمریکایی "
+        "می‌خواند. eSpeak NG فابریک NVDA دست‌نخورده می‌ماند پس لهجه‌ی بریتانیایی هم در دسترس می‌ماند. "
+        "شامل پنجره‌ی تنظیمات و میان‌برهای سریع. با NVDAهای ۳۲ و ۶۴ بیتی کار می‌کند و هیچ فایلی از "
+        "NVDA را تغییر نمی‌دهد.",
     ),
     # driver + plugin
     ("eSpeak NG US Accent", "eSpeak NG با لهجه‌ی آمریکایی"),
@@ -245,6 +236,34 @@ def main():
         raise SystemExit(f"bad version: {vals['version']}")
     name, version = vals["name"], vals["version"]
     print(f"manifest OK: {name} {version}")
+
+    # 1b. simulate NVDA's own manifest validation: NVDA reads manifest.ini with
+    # configobj (list_values=True by default) and validates every field against
+    # its _manifestSpec where summary/description/... are string().  A value
+    # containing a comma is parsed as a LIST and install fails with
+    # "Manifest file has errors" (seen on real NVDA 2026.3.1).  Catch it here.
+    try:
+        import configobj
+        nvda_like = configobj.ConfigObj(manifest_path, list_values=True, default_encoding="utf-8")
+        for field in ("name", "summary", "description", "author", "version", "url", "docFileName"):
+            v = nvda_like.get(field)
+            if v is not None and not isinstance(v, str):
+                raise SystemExit(
+                    f"manifest field '{field}' would be a {type(v).__name__} for NVDA "
+                    f"(configobj splits on commas) -> rewrite the value without commas: {v}"
+                )
+        print("manifest OK: configobj/NVDA validation passes (no comma-list values)")
+    except ImportError:
+        # configobj not installed (e.g. CI runner without the wheel): fall back to a
+        # simple comma scan so the guard is never silently skipped.
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            for line in f:
+                if "=" in line and "," in line.split("=", 1)[1]:
+                    raise SystemExit(
+                        "manifest.ini value contains a comma; NVDA (configobj) would parse it "
+                        "as a list and reject the manifest: " + line.strip()
+                    )
+        print("manifest OK: comma scan passes (configobj unavailable)")
 
     # 2. syntax-check all python sources (bytecode goes to a temp dir so the
     # source tree never gains __pycache__ that could leak into the package)
