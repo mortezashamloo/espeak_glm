@@ -104,10 +104,10 @@ jobs:
         run: |
           # on the x64 job both DLLs exist; check both, upload the x64 one
           $arch = "${{ matrix.platform }}"
-          python scripts/check-win7-imports.py $arch "espeak-ng-sapi/$arch"
+          python scripts/check-win7-imports.py $arch "espeak-ng-sapi/$arch" espeak-ng
           if ($LASTEXITCODE -ne 0) { throw "check-win7-imports failed for $arch" }
           if ($arch -eq "x64") {
-            python scripts/check-win7-imports.py x86 "espeak-ng-sapi/x86"
+            python scripts/check-win7-imports.py x86 "espeak-ng-sapi/x86" espeak-ng
             if ($LASTEXITCODE -ne 0) { throw "check-win7-imports failed for x86" }
           }
 
@@ -157,7 +157,9 @@ jobs:
         shell: pwsh
         if: always()
         run: |
-          $p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/x', "`"$(Resolve-Path 'espeak-ng-sapi/msi/espeak-ng-${{ matrix.platform }}.msi')`"", '/qn', '/norestart'
+          $msi = "espeak-ng-sapi/msi/espeak-ng-${{ matrix.platform }}.msi"
+          if (-not (Test-Path $msi)) { Write-Host "no MSI to uninstall"; exit 0 }
+          $p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/x', "`"$(Resolve-Path $msi)`"", '/qn', '/norestart'
           Write-Host "msiexec uninstall exit: $($p.ExitCode)"
           exit 0
 
