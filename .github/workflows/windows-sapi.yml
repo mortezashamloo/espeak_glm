@@ -1,0 +1,179 @@
+name: windows-sapi
+
+# espeak_glm v2: eSpeak NG (Windows 7+, 32/64-bit) with:
+#  - American-accent English fallback inside Persian text (env-selectable: us/uk)
+#  - emoji modes for Persian text (all / flags / off)
+#  - a real SAPI5 voice for JAWS / NVDA / Narrator (rate, pitch, volume,
+#    spelling, JAWS word merging, bookmarks), no XAudio2 + static CRT
+#  - MSI installers that register the SAPI5 engine + selectable voices
+#  - a zip package with install-sapi.bat / uninstall-sapi.bat
+# End-to-end SAPI5 test runs on the runner (32-bit engine is tested via the
+# SysWOW64 Windows PowerShell, so both architectures are really exercised).
+
+on:
+  workflow_dispatch:
+    inputs:
+      espeakng_ref:
+        description: 'espeak-ng source ref (tag / branch / commit SHA)'
+        required: false
+        default: 'e47af4c2'
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+env:
+  ESPEAKNG_REF: ${{ github.event.inputs.espeakng_ref || 'e47af4c2' }}
+
+jobs:
+  build-and-test:
+    name: "SAPI5 win7+ (${{ matrix.platform }})"
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            sln_platform: x64
+          - platform: x86
+            sln_platform: x86
+    steps:
+      - name: Checkout espeak_glm
+        uses: actions/checkout@v4
+
+      - name: Checkout espeak-ng source
+        uses: actions/checkout@v4
+        with:
+          repository: espeak-ng/espeak-ng
+          ref: ${{ env.ESPEAKNG_REF }}
+          path: espeak-ng
+
+      - name: Checkout pcaudiolib
+        uses: actions/checkout@v4
+        with:
+          repository: espeak-ng/pcaudiolib
+          path: espeak-ng/src/pcaudiolib
+
+      - name: Apply patches (Persian fix + Windows 7 / SAPI5 + MSI voices)
+        shell: pwsh
+        run: |
+          Set-Location espeak-ng
+          python ../scripts/apply-espeak-fix.py --no-emoji
+          if ($LASTEXITCODE -ne 0) { throw "apply-espeak-fix.py failed" }
+          python ../scripts/apply-sapi-win7.py
+          if ($LASTEXITCODE -ne 0) { throw "apply-sapi-win7.py failed" }
+          python ../scripts/apply-sapi-msi.py
+          if ($LASTEXITCODE -ne 0) { throw "apply-sapi-msi.py failed" }
+          Write-Host "ALL PATCH SCRIPTS OK"
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Install Windows 8.1 SDK
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Method Get -Uri https://go.microsoft.com/fwlink/p/?LinkId=323507 -OutFile sdksetup.exe -UseBasicParsing
+          Start-Process -Wait sdksetup.exe -ArgumentList "/q", "/norestart", "/features", "OptionId.WindowsDesktopSoftwareDevelopmentKit", "OptionId.NetFxSoftwareDevelopmentKit"
+
+      - name: Install WiX
+        run: dotnet tool install --global wix
+
+      - name: Install pefile
+        run: pip install pefile
+
+      - name: Build x86 first (the x64 MSI embeds the x86 DLL)
+        if: matrix.sln_platform == 'x86'
+        shell: pwsh
+        working-directory: espeak-ng/src/windows
+        run: msbuild espeak-ng.sln /p:Configuration=Release /p:Platform=x86 /m
+
+      - name: Build x64 (after x86 so the x86 DLL exists for the MSI)
+        if: matrix.sln_platform == 'x64'
+        shell: pwsh
+        working-directory: espeak-ng/src/windows
+        run: |
+          # build the 32-bit DLL first: the 64-bit MSI embeds it for 32-bit apps
+          msbuild espeak-ng.sln /p:Configuration=Release /p:Platform=x86 /m
+          if ($LASTEXITCODE -ne 0) { throw "x86 build failed" }
+          msbuild espeak-ng.sln /p:Configuration=Release /p:Platform=x64 /m
+          if ($LASTEXITCODE -ne 0) { throw "x64 build failed" }
+
+      - name: Check and collect DLL (Windows 7 compatibility)
+        shell: pwsh
+        run: |
+          # on the x64 job both DLLs exist; check both, upload the x64 one
+          $arch = "${{ matrix.platform }}"
+          python scripts/check-win7-imports.py $arch "espeak-ng-sapi/$arch"
+          if ($LASTEXITCODE -ne 0) { throw "check-win7-imports failed for $arch" }
+          if ($arch -eq "x64") {
+            python scripts/check-win7-imports.py x86 "espeak-ng-sapi/x86"
+            if ($LASTEXITCODE -ne 0) { throw "check-win7-imports failed for x86" }
+          }
+
+      - name: Assemble package
+        shell: pwsh
+        run: |
+          Set-Location espeak-ng
+          if (-not (Test-Path "espeak-ng-data/phontab")) { throw "espeak-ng-data was not built" }
+          New-Item -ItemType Directory -Force -Path "../espeak-ng-sapi" | Out-Null
+          Copy-Item "espeak-ng-data" -Destination "../espeak-ng-sapi/espeak-ng-data" -Recurse -Force
+          Set-Location ..
+          foreach ($n in @("install-sapi.bat", "uninstall-sapi.bat", "remove-espeak-registry.py")) {
+            Copy-Item "scripts/$n" -Destination "espeak-ng-sapi/" -Force
+          }
+
+      - name: Collect MSI installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "espeak-ng-sapi/msi" | Out-Null
+          $p = if ("${{ matrix.platform }}" -eq "x64") { "espeak-ng/src/windows/installer/bin/x64/Release/espeak-ng.msi" } else { "espeak-ng/src/windows/installer/bin/Release/espeak-ng.msi" }
+          if (Test-Path $p) {
+            Copy-Item $p "espeak-ng-sapi/msi/espeak-ng-${{ matrix.platform }}.msi"
+            Write-Host "MSI: $p"
+          } else {
+            Write-Warning "MSI was not built: $p"
+            Get-ChildItem espeak-ng/src/windows/installer/bin -Recurse -Filter *.msi -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "found instead: $($_.FullName)" }
+          }
+
+      - name: Install MSI silently
+        shell: pwsh
+        run: |
+          $msi = "espeak-ng-sapi/msi/espeak-ng-${{ matrix.platform }}.msi"
+          if (-not (Test-Path $msi)) { Write-Warning "no MSI to install"; exit 0 }
+          $p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/i', "`"$(Resolve-Path $msi)`"", '/qn', '/norestart'
+          Write-Host "msiexec exit code: $($p.ExitCode)"
+          exit $p.ExitCode
+
+      - name: Test SAPI5 voice end-to-end
+        shell: pwsh
+        run: |
+          $runner = if ("${{ matrix.platform }}" -eq "x86") { "C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" } else { "powershell.exe" }
+          Write-Host "Using PowerShell runner: $runner"
+          & $runner -NoProfile -ExecutionPolicy Bypass -File scripts/test-sapi5.ps1 -VoiceName "eSpeak NG Persian" -OutWav "sapi5-test-${{ matrix.platform }}.wav"
+          if ($LASTEXITCODE -ne 0) { throw "SAPI5 end-to-end test failed" }
+
+      - name: Uninstall MSI (leave the runner clean)
+        shell: pwsh
+        if: always()
+        run: |
+          $p = Start-Process -Wait -PassThru msiexec.exe -ArgumentList '/x', "`"$(Resolve-Path 'espeak-ng-sapi/msi/espeak-ng-${{ matrix.platform }}.msi')`"", '/qn', '/norestart'
+          Write-Host "msiexec uninstall exit: $($p.ExitCode)"
+          exit 0
+
+      - name: Upload SAPI5 package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: espeak-ng-sapi5-win7-${{ matrix.platform }}
+          path: espeak-ng-sapi/
+          retention-days: 30
+
+      - name: Upload test WAV artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sapi5-test-wav-${{ matrix.platform }}
+          path: sapi5-test-${{ matrix.platform }}.wav
+          if-no-files-found: ignore
+          retention-days: 30
