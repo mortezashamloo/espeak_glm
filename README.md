@@ -10,6 +10,17 @@ eSpeak NG ویندوزی با سه چیز که در نسخه‌ی رسمی نی�
 
 CI هر دو معماری (x86 و x64) را می‌سازد، روی خودِ رانر ویندوز نصب می‌کند، صدا را از راه SAPI واقعی تست می‌کند و MSI + بسته‌ی zip را در artifact می‌گذارد.
 
+## افزونه‌ی NVDA — دو لهجه کنار هم، بدون جایگزینی espeak.dll
+
+پوشه‌ی `nvda-addon/` یک افزونه‌ی کامل NVDA می‌سازد که یک **دستگاه گفتار دوم** به نام «eSpeak NG US Accent» اضافه می‌کند:
+
+* متن فارسی با کلمه‌های انگلیسی **آمریکایی** (موتور همین ریپو) — در حالی که eSpeak NG فابریک NVDA (لهجه بریتانیایی) دست‌نخورده می‌ماند؛ هر دو در پنجره‌ی Synthesizer انتخاب‌شدنی‌اند.
+* DLL (`espeak-ng-faus.dll` در هر دو معماری) و کل `espeak-ng-data` داخل خود افزونه است؛ نام DLL عمداً با `espeak.dll` فابریک فرق دارد تا ویندوز هرگز آن‌ها را قاطی نکند. هیچ فایلی از NVDA تغییر نمی‌کند و نصب/حذف کاملاً برگشت‌پذیر است.
+* رابط موتور با ctypes مطابق `_espeak.py` خود NVDA است، پس به نسخه‌ی پایتون NVDA وابسته نیست.
+* تنظیم لهجه (us/uk) و حالت‌های ایموجی از پنجره‌ی تنظیمات یا میان‌برهای `NVDA+Alt+U` و `NVDA+Alt+E`، بدون ری‌استارت.
+* ساخت افزونه در همان workflow `windows-sapi` انجام می‌شود (job دوم: `nvda-addon`) و artifact با نام `espeakNGUS-nvda-addon` منتشر می‌شود؛ اسکریپت ساخت: `scripts/build_nvda_addon.py` (اعتبارسنجی: کامپایل پایتون، ترجمه‌ی کامل، هدر PE، یکسان‌بودن بایت‌به‌بایت داده).
+
+
 ## دانلود
 
 تب **Actions** ← workflow `windows-sapi` ← آخرین اجرای سبز ← artifact ها:
@@ -17,6 +28,7 @@ CI هر دو معماری (x86 و x64) را می‌سازد، روی خودِ ر
 | Artifact | محتوا |
 |---|---|
 | `espeak-ng-sapi5-win7-x64` / `espeak-ng-sapi5-win7-x86` | `espeak-ng-data/`، `x86/` و `x64/` (DLL ها)، `install-sapi.bat`، `uninstall-sapi.bat`، `remove-espeak-registry.py`، `msi/espeak-ng-*.msi` |
+| `espeakNGUS-nvda-addon` | افزونه‌ی NVDA (فایل `.nvda-addon`) — نصب از Manage add-ons، بدون جایگزینی espeak.dll |
 | `sapi5-test-wav-*` | صدای تست‌شده در CI (جمله‌ی فارسی با کلمه‌های انگلیسی) |
 
 ## نصب

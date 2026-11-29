@@ -179,3 +179,31 @@ jobs:
           path: sapi5-test-${{ matrix.platform }}.wav
           if-no-files-found: ignore
           retention-days: 30
+
+  nvda-addon:
+    name: "NVDA add-on (eSpeak NG US Accent)"
+    runs-on: windows-latest
+    needs: [build-and-test]
+    steps:
+      - name: Checkout espeak_glm
+        uses: actions/checkout@v4
+
+      - name: Download engine artifacts (x86 + x64)
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: espeak-ng-sapi5-win7-*
+
+      - name: Assemble the NVDA add-on
+        shell: pwsh
+        run: |
+          python scripts/build_nvda_addon.py --source nvda-addon --x86 artifacts/espeak-ng-sapi5-win7-x86 --x64 artifacts/espeak-ng-sapi5-win7-x64 --out addon
+          if ($LASTEXITCODE -ne 0) { throw "build_nvda_addon.py failed" }
+          Get-ChildItem addon | ForEach-Object { Write-Host "built: $($_.Name) ($([math]::Round($_.Length/1MB,1)) MB)" }
+
+      - name: Upload NVDA add-on
+        uses: actions/upload-artifact@v4
+        with:
+          name: espeakNGUS-nvda-addon
+          path: addon/
+          retention-days: 30
